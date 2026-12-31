@@ -1,10 +1,11 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.validate import validate_call
 from simplibs.text.annotations import Span
 # Inners
 from ._helpers import scan_js
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def js_comment_spans(text: str) -> list[Span]:
     """Find the comments of a JavaScript or TypeScript source.
 

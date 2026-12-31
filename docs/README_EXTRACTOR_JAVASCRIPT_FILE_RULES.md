@@ -26,7 +26,7 @@ kinds of thing and stay visibly different at the import line.
 
 ## One set of rules for JavaScript, TypeScript and React
 
-The rules take every JavaScript and TypeScript file — `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs` — so a React
+The rules take every JavaScript and TypeScript file — `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts` — so a React
 application, a Node project and a TypeScript library belong here alike. There is no separate "React" system.
 
 ## How a rule is used
@@ -77,6 +77,7 @@ The strict rules are a second fence for the case that the scan was told otherwis
 * [`INDEX_NAME`](#index_name)
 * [`UNDERSCORE_NAME`](#underscore_name)
 * [`DEPENDENCY_DIRS`](#dependency_dirs)
+* [`DIST_DIRS`](#dist_dirs)
 * [`OUTPUT_DIRS`](#output_dirs)
 * [`VCS_DIRS`](#vcs_dirs)
 
@@ -206,6 +207,41 @@ UNDERSCORE_NAME: Final[Rule] = NameIs(StartsWith("_"))
 
 ---
 
+### `DIST_DIRS`
+
+**The file lies inside a `dist` folder.**
+
+`JS_BASE` leaves such files out: they are bundles. The names are
+[`JS_DIST_DIR_NAMES`](README_EXTRACTOR_JAVASCRIPT_CONSTANTS.md#js_dist_dir_names).
+
+**Kind:** `Rule` on a path.
+
+**Example usage:**
+
+```python
+from pathlib import Path
+from simplibs.extractor_javascript.file_rules import DIST_DIRS
+
+DIST_DIRS.is_valid(Path("dist/main.js"))                 # -> True
+DIST_DIRS.is_valid(Path("pkg/dist/esm/a.js"))            # -> True     at any depth
+DIST_DIRS.is_valid(Path("build/a.js"))                   # -> False
+```
+
+`build_js_base(include_dist=True)` takes them again.
+
+<details>
+<summary>🔍 Under the hood</summary>
+
+```python
+DIST_DIRS: Final[Rule] = AnyParentNameIs(IsIn(JS_DIST_DIR_NAMES))
+```
+
+</details>
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
 ### `DEPENDENCY_DIRS`
 
 **The file lies inside a folder of installed packages** (`node_modules`).
@@ -292,8 +328,7 @@ VCS_DIRS.is_valid(Path(".github/workflows/ci.js"))       # -> False   `.github` 
 VCS_DIRS.is_valid(Path("src/app.js"))                    # -> False
 ```
 
-**What changed from the old code.** The old list also held `node_modules` and `tmp`. Neither is version control:
-`node_modules` has its own rule ([`DEPENDENCY_DIRS`](#dependency_dirs)), and `tmp` is dropped.
+**What is not here.** `node_modules` is not version control: it has its own rule (`DEPENDENCY_DIRS`).
 
 <details>
 <summary>🔍 Under the hood</summary>
@@ -314,7 +349,7 @@ VCS_DIRS: Final[Rule] = AnyParentNameIs(IsIn(IGNORE_VCS))
 
 ### `JS_FILES`
 
-**The file is JavaScript or TypeScript** (`.js .jsx .ts .tsx .mjs .cjs`).
+**The file is JavaScript or TypeScript** (`.js .jsx .ts .tsx .mjs .cjs .mts .cts`).
 
 The core of [`build_js_base`](#build_js_base): files by suffix alone. `HasSuffix` compares case-insensitively and takes
 several suffixes at once.
@@ -395,7 +430,7 @@ The constant has a file of its own, and the function a name that differs from it
 
 **Builds the rule that picks the JavaScript and TypeScript files worth reading.**
 
-JavaScript and TypeScript files without dot files. Two switches decide the two kinds of file the old code always dropped.
+JavaScript and TypeScript files without dot files. Switches decide about private helpers, index files and `dist`.
 
 **Parameters:**
 
@@ -403,10 +438,11 @@ JavaScript and TypeScript files without dot files. Two switches decide the two k
 |----------------------|--------|---------|--------------------------------------------------------------------------------------------|
 | `include_index`      | `bool` | `True`  | Take `index.*` files. Switch off to leave out the files that only re-export. *(keyword-only)* |
 | `include_underscore` | `bool` | `True`  | Take files whose name starts with `_` (`_app.tsx`). Switch off for private helpers only. *(keyword-only)* |
+| `include_dist`       | `bool` | `False` | Take files inside a `dist` folder. *(keyword-only)* |
 
 **Returns:** a `Rule` on the path relative to the source folder.
 
-**Raises:** `ValidationError` — an option is not a `bool`.
+**Raises:** `ValidationError` (`SimplibsExtractorError`) — an option is not a `bool`.
 
 **Example usage:**
 
@@ -436,17 +472,30 @@ differs by more than the case.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
-def build_js_base(*, include_index: bool = True, include_underscore: bool = True) -> Rule:
+@validate_call(exception=SimplibsExtractorError)
+def build_js_base(*, include_index: bool = True, include_underscore: bool = True, include_dist: bool = False) -> Rule:
+    """Build the rule that picks the JavaScript and TypeScript files worth reading.
+
+    Args:
+        include_index: Take `index.*` files. Switch off to leave out the files that only re-export.
+        include_underscore: Take files whose name starts with `_` (`_app.tsx`). Switch off for private helpers only.
+        include_dist: Take files inside a `dist` folder. Off by default: they are bundles.
+
+    Returns:
+        A rule on the path relative to the source folder.
+    """
 
     # 1. The core: JavaScript and TypeScript files that are not hidden
     rule = JS_FILES & ~DOT_NAME
 
-    # 2. The two kinds the old code always dropped, unless asked to leave them out
+    # 2. Private helpers and index files stay, unless asked to leave them out
     if not include_underscore:
         rule = rule & ~UNDERSCORE_NAME
     if not include_index:
         rule = rule & ~INDEX_NAME
+
+    if not include_dist:
+        rule = rule & ~DIST_DIRS
 
     return rule
 ```
@@ -538,7 +587,8 @@ JS_CONFIG.is_valid(Path("package.json"))                 # -> True
 JS_CONFIG.is_valid(Path("vite.config.ts"))               # -> True
 JS_CONFIG.is_valid(Path("src/package.json"))             # -> True     only the NAME is judged, at any depth
 JS_CONFIG.is_valid(Path("src/App.js"))                   # -> False
-JS_CONFIG.is_valid(Path("eslint.config.js"))             # -> False    not on the list — see the note below
+JS_CONFIG.is_valid(Path("eslint.config.js"))             # -> True
+JS_CONFIG.is_valid(Path("app.config.ts"))                # -> False    may well be application code
 ```
 
 **Only the names on the list.** The list is
@@ -600,8 +650,7 @@ limit: an `assets/` folder that holds real source is left out too.
 **Everything that is JavaScript-looking but not the application's own logic:** tests, configuration, type declarations,
 assets, installed packages, build output and version control.
 
-The `exclude` of the profile `javascript/src-clean`. The old code had a strict React filter like this, but no profile
-ever used it — now one does.
+The `exclude` of the profile `javascript/src-clean`.
 
 **Kind:** `Rule` on a path.
 
@@ -626,7 +675,9 @@ own_code.is_valid(Path("src/App.tsx"))                   # -> True
 own_code.is_valid(Path("src/App.test.tsx"))              # -> False
 ```
 
-**Type declarations.** A `.d.ts` file only describes the types of code that exists elsewhere.
+**Minified files.** `.min.js`, `.min.mjs` and `.min.cjs` are excluded too.
+
+**Type declarations.** A `.d.ts` (`.d.mts`, `.d.cts`) file only describes the types of code that exists elsewhere.
 
 **How it combines.** Used together with `JS_BASE` as `include`: a file must be JavaScript or TypeScript **and** must not
 be any of these. In a profile the two are given separately (`include=`, `exclude=`); a config you pass to one `extract`
@@ -639,7 +690,8 @@ call can only **narrow** them further.
 JS_STRICT_EXCLUDE: Final[Rule] = (
     JS_TESTS
     | JS_CONFIG
-    | NameIs(EndsWith(".d.ts"))
+    | NameIs(EndsWith(".d.ts") | EndsWith(".d.mts") | EndsWith(".d.cts"))
+    | NameIs(EndsWith(".min.js") | EndsWith(".min.mjs") | EndsWith(".min.cjs"))
     | VCS_DIRS
     | DEPENDENCY_DIRS
     | OUTPUT_DIRS
@@ -647,8 +699,8 @@ JS_STRICT_EXCLUDE: Final[Rule] = (
 )
 ```
 
-Seven rules joined by `|`: a file that matches **any** of them is excluded. The type-declaration rule is built in place:
-the name ends with `.d.ts`.
+Eight rules joined by `|`: a file that matches **any** of them is excluded. The type-declaration rule is built in place:
+they look at the end of the name.
 
 </details>
 

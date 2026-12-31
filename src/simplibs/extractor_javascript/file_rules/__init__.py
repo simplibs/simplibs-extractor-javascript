@@ -1,5 +1,6 @@
 from .atomic import (
     DEPENDENCY_DIRS,
+    DIST_DIRS,
     DOT_NAME,
     INDEX_NAME,
     OUTPUT_DIRS,
@@ -20,6 +21,7 @@ from .javascript import (
 __all__ = [
     # atomic
     "DEPENDENCY_DIRS",
+    "DIST_DIRS",
     "DOT_NAME",
     "INDEX_NAME",
     "OUTPUT_DIRS",

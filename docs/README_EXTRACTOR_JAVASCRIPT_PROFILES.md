@@ -9,8 +9,8 @@ simplibs-extractor javascript src-clean my_project
 simplibs-extractor javascript code-clean,data-all my_project     # two profiles -> two files, one run
 ```
 
-One system for **JavaScript, TypeScript and React** alike: the profiles take `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs` and
-`.cjs`, and the same steps clean them all.
+One system for **JavaScript, TypeScript and React** alike: the profiles take `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`,
+`.mts` and `.cts`, and the same steps clean them all.
 
 Registering the profiles is the job of [`register_all`](README_EXTRACTOR_JAVASCRIPT_PLUGIN.md#register_all) — it runs by
 itself when the extractor finds this add-on. Having them as **objects** lets a program use one directly or build its own
@@ -97,9 +97,8 @@ const LIMIT = 10;
 
 ## A file the scanner does not like
 
-The steps never refuse a source: there is no `error` line for "not valid JavaScript". A strange file costs at most **one
-line** of imperfection (see the [known limits](logic/README_EXTRACTOR_JAVASCRIPT_LOGIC.md#known-limits)) — a comment left
-behind after an apostrophe in JSX text, say. A minified bundle on one line passes through with its imports in place.
+The steps never refuse a source: there is no `error` line for "not valid JavaScript". What a strange file can cost is listed in the
+[known limits](logic/README_EXTRACTOR_JAVASCRIPT_LOGIC.md#known-limits). A minified bundle on one line passes through with its imports in place.
 
 ---
 
@@ -263,8 +262,6 @@ No `steps`: the extractor takes the text of each file and changes nothing.
 
 **The profile `javascript/src-clean`:** like `code-clean`, without tests, configuration, type declarations, assets and
 build folders — only what the application does.
-
-The old strict React filter made visible: the old code defined it and no profile ever used it.
 
 **Fields:**
 

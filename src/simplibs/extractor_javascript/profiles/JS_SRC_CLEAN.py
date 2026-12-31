@@ -22,7 +22,7 @@ _DESIGN_NOTES = """
 # JS_SRC_CLEAN — `javascript/src-clean`
 
 ## Purpose
-The old strict React filter made visible: only the application's own source.
+Only the application's own source.
 
 ## Output
 `javascript_src_clean.md`.

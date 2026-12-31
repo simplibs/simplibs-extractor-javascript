@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.0] - 2026-12-31
+
+### 🐛 Fixed
+
+* `//`, `/*` and backticks in JSX text are no longer taken for comments or template literals (code could be deleted)
+* `remove_js_imports`, `remove_js_requires` and `strip_js_exports` work on CRLF text; `strip_js_comments` keeps CRLF whole
+
+### ✨ Added
+
+* suffixes `.mts` and `.cts`; the scanner reads JSX elements as a whole; rule `DIST_DIRS`; `build_js_base(include_dist=...)`
+
+### 🔄 Changed
+
+* **Breaking:** `dist/` is left out by every profile; `src-clean` also leaves out `.d.mts`, `.d.cts`, minified files and more configuration files (`*.config.js|ts|mjs|cjs|mts|cts` of the usual tools, `jest.setup.*`, `vitest.setup.*`)
+* production status, Python 3.14, newer lower bounds of the `simplibs` dependencies; `simplibs-extractor>=1.0.0` is required
+* refused parameters of the public functions and actions carry the mark `SimplibsExtractorError` of the extractor family (`except SimplibsExtractorError`); the classes and cards of the errors stay as they were
+
+---
+
 ## [0.1.0] - 2026-11-03
 
 The first release: the JavaScript add-on of [`simplibs-extractor`](https://pypi.org/project/simplibs-extractor/).

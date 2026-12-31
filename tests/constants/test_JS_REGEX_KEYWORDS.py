@@ -4,7 +4,7 @@ from simplibs.extractor_javascript.constants import JS_REGEX_KEYWORDS
 def test_value() -> None:
     assert JS_REGEX_KEYWORDS == frozenset({
         "return", "typeof", "case", "do", "else", "in", "of", "void",
-        "delete", "throw", "new", "yield", "await", "instanceof",
+        "delete", "throw", "new", "yield", "await", "instanceof", "default",
     })
 
 

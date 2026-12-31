@@ -13,6 +13,6 @@ The names behind `DEPENDENCY_DIRS`. `node_modules` holds tens of thousands of
 files that are not the project.
 
 ## Why Its Own Constant
-The old code listed `node_modules` among the version-control folders. It is
-not version control, and version control now comes from `simplibs-path`.
+`node_modules` is not version control; the version-control folders come from
+`simplibs-path`.
 """

@@ -1,3 +1,4 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.text import remove_spans
 from simplibs.validate import validate_call
 # Outers
@@ -10,7 +11,7 @@ from ..constants import (
 from ._helpers import find_matches_outside, scan_js
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def strip_js_exports(text: str) -> str:
     """Remove what only exports from a JavaScript or TypeScript source, and keep the code.
 

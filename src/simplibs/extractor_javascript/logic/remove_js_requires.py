@@ -1,3 +1,4 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.text import remove_spans
 from simplibs.validate import validate_call
 # Outers
@@ -6,7 +7,7 @@ from ..constants import JS_REQUIRE_PATTERN
 from ._helpers import find_matches_outside, scan_js
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_js_requires(text: str) -> str:
     """Remove the CommonJS `const x = require("m")` statements of a JavaScript source.
 

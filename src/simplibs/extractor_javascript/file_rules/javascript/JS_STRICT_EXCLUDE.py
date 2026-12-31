@@ -12,7 +12,8 @@ from .JS_TESTS import JS_TESTS
 JS_STRICT_EXCLUDE: Final[Rule] = (
     JS_TESTS
     | JS_CONFIG
-    | NameIs(EndsWith(".d.ts"))
+    | NameIs(EndsWith(".d.ts") | EndsWith(".d.mts") | EndsWith(".d.cts"))
+    | NameIs(EndsWith(".min.js") | EndsWith(".min.mjs") | EndsWith(".min.cjs"))
     | VCS_DIRS
     | DEPENDENCY_DIRS
     | OUTPUT_DIRS

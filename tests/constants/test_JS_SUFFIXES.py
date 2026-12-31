@@ -1,9 +1,9 @@
-from simplibs.extractor.definitions._helpers import is_suffix_key
+from simplibs.extractor.definitions import is_suffix_key
 from simplibs.extractor_javascript.constants import JS_SUFFIXES
 
 
 def test_value() -> None:
-    assert JS_SUFFIXES == (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
+    assert JS_SUFFIXES == (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts")
 
 
 def test_is_a_tuple_of_strings() -> None:

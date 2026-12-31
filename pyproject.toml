@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "simplibs-extractor-javascript"
-version = "0.1.0"
+version = "1.0.0"
 description = "The JavaScript add-on of simplibs-extractor: file rules for JavaScript, TypeScript and React projects, steps that remove comments, imports, requires and exports (found by a scanner that knows strings, templates and regular expressions) and four ready profiles."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"                        # the README badge and "Requires Python" must say the same
 keywords = [
+    "simplibs-extractor-javascript",
     "extractor",
     "javascript",
     "typescript",
@@ -30,24 +31,25 @@ keywords = [
     "developer-tools",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Utilities",
     "Typing :: Typed",
 ]
 dependencies = [
-    "simplibs-extractor>=0.2.0",                  # Profile, register_profile, by_suffix (CHECK: the first version that has by_suffix)
-    "simplibs-text>=0.2.0",                       # remove_spans, Span (0.2.0), CLEANUP_WHITESPACE and COMPACT
-    "simplibs-actions>=0.2.2",                    # create_action: the steps as pipeline actions
-    "simplibs-path>=0.2.0",                       # IGNORE_VCS and the path rules (HasSuffix, NameIs, AnyParentNameIs)
-    "simplibs-rules>=0.4.0",                      # Rule, IsIn, Equals, StartsWith, EndsWith, Regex
-    "simplibs-validate>=0.3.2",                   # @validate_call on every public function
+    "simplibs-extractor>=1.0.0",                  # Profile, register_profile, by_suffix, SimplibsExtractorError
+    "simplibs-text>=1.1.0",                       # remove_spans, Span (0.2.0), CLEANUP_WHITESPACE and COMPACT
+    "simplibs-actions>=1.2.0",                    # create_action: the steps as pipeline actions
+    "simplibs-path>=1.0.0",                       # IGNORE_VCS and the path rules (HasSuffix, NameIs, AnyParentNameIs)
+    "simplibs-rules>=1.2.0",                      # Rule, IsIn, Equals, StartsWith, EndsWith, Regex
+    "simplibs-validate>=1.3.1",                   # @validate_call on every public function
 ]
 
 [[project.authors]]
@@ -71,6 +73,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = ["_old"]                          # a backup folder `_old` is not collected
 pythonpath = ["src"]
 addopts = "-v -rs"                                # -rs lists every skipped test with its reason
 
@@ -79,6 +82,7 @@ branch = true
 source = ["simplibs.extractor_javascript"]
 
 [tool.coverage.report]
+fail_under = 100
 show_missing = true
 skip_empty = true
 

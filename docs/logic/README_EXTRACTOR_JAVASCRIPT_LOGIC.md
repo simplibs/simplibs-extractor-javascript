@@ -25,14 +25,15 @@ JavaScript **plus** TypeScript **plus** JSX is a project of its own. This librar
 
 | The scanner **knows**                                                       | The scanner **does not know**                       |
 |-----------------------------------------------------------------------------|-----------------------------------------------------|
-| strings (`'…'`, `"…"`) with their escapes                                   | types, generics, decorators                         |
-| template literals, with the **code inside `${ … }`** (nested ones too)      | JSX tags and what is inside them                    |
+| strings (`'…'`, `"…"`) with their escapes                                   | types and decorators                                |
+| template literals, with the **code inside `${ … }`** (nested ones too)      | JSX inside a `${ … }` of a template                 |
 | regular expression literals (a `/` inside `[ … ]` does not close them)       | which `/` after `)` or `}` is a division           |
 | `//` and `/* … */` comments, JSDoc included                                 | whether the file is valid at all                    |
 | whether a `/` is a division or the start of a regular expression (a rule of thumb, see below) | |
+| **JSX elements**: their text and attribute strings are just text             | |
 
 It is **not** a parser and it **cannot fail**: there is no syntax it refuses, so none of the steps raises on a strange
-file. The worst a surprising source can do is spoil **the line it is on** — an unclosed string ends at its line, an
+file. An unclosed string ends at its line, an
 unclosed regular expression is dropped at its line. That is the design: a file that is a little wrong must not stop a
 run over a thousand files.
 
@@ -76,26 +77,29 @@ export { Counter as C };
 | Rule                                  | What it means                                                                                         |
 |---------------------------------------|-------------------------------------------------------------------------------------------------------|
 | **Text in, text out**                 | `str` → `str`. `js_comment_spans` returns the positions of the comments, `list[Span]`.                |
-| **Never raises on a source**          | There is no `on_error` and no error card: the scanner has no syntax it refuses. A wrong **type** of the argument (`text=5`) is a `ValidationError` from `simplibs-validate`. |
+| **Never raises on a source**          | There is no `on_error` and no error card: the scanner has no syntax it refuses. A wrong **type** of the argument (`text=5`) is a `ValidationError` with the mark `SimplibsExtractorError`. |
 | **Cut by position, nothing else**     | A removal cuts exactly the characters it found; the rest of the file stays as it was written — quotes, spacing, line breaks. |
 | **Whole statements, or the keyword**  | `import`, `require` and list exports are removed **with their whole line(s)**; `export` in front of a declaration removes **only the keyword**. |
 | **Nothing to do, nothing changed**    | A text without anything to remove comes back as the very same text.                                   |
 | **Idempotent**                        | A second run finds nothing and returns the same text.                                                 |
-| **Whatever the type, one scanner**    | `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`: the same steps. Nothing has to know types or tags to find a comment or an import line. |
-| **`\n` only**                         | The line patterns end at `\n`. The extractor's reader hands over `\n` only; for a text you read yourself, normalise `\r\n` first. |
+| **Whatever the type, one scanner**    | `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`: the same steps. Nothing has to know types or tags to find a comment or an import line. |
+| **Line endings**                      | `\n` and `\r\n` both work. |
 
 The output of a removal is **for reading, not for running**: the names that were imported are still used, the
 `export` that made a function visible is gone. That is the point of the profiles that use them.
 
 ## Known limits
 
-The scanner is honest about what it is. These are the places where a source can fool it — each costs at most **one
-line**, and each is listed with what the user then sees:
+JSX elements are read as a whole, so `//`, `/*`, quotes and backticks in their text are just text. Two places are not
+read that way: JSX inside a `${...}` of a template literal, and markup that is not a complete element.
+
+
+The scanner is honest about what it is. These are the places where a source can fool it, and each is listed with what the user then sees:
 
 | Source                                           | What happens                                                                                  |
 |--------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| `{/* note */}` in JSX                            | The comment goes, the brackets stay: `{}`. Removing them needs a JSX parser.                  |
-| `<p>Don't</p> // c`                              | The apostrophe opens a "string" that ends at the end of the line, so the **comment on that line stays**. The next line is read correctly. |
+| `{/* note */}` in JSX                            | The comment goes, the brackets stay: `{}`. The brackets are code and stay.                  |
+| `` `${x.map(i => <li>Don't</li>)}` ``             | JSX inside a template expression is read as plain code: a quote or backtick in its text can confuse the rest of that template. |
 | `if (x) /re'/.test(y); // c`                     | A slash after `)` or `}` is taken for a division, where it starts a regular expression: a quote in it can hide **one comment on that line**. |
 | `case 1://note`                                  | A `//` right after a colon is taken as part of a URL in JSX text, so this comment stays.      |
 | `return /* \n */ x`                              | A block comment with a line break between two tokens on one line changes what the line-ending rules of JavaScript see. |
@@ -124,6 +128,14 @@ they are the reason the steps behave as they do:
 |------------------------|-----------------------------------------------------------------------------------------------------------|
 | `scan_js`              | One pass over the source: finds the comments, the comments that sit **glued** between two tokens, and the literals. Returns a `JsScan`. |
 | `JsScan`               | A frozen record of the three lists: `comments`, `glued`, `literals`.                                      |
+| `JsFound`              | What a walk has collected so far; an attempt that fails is thrown away as a whole.                         |
+| `scan_code`            | The walk through code: a whole file, or one `{...}` of JSX.                                               |
+| `jsx_may_start`        | Whether a `<` stands where an element can begin.                                                          |
+| `skip_jsx`             | A whole JSX element or fragment; anything else (a comparison, a generic) stays ordinary code.             |
+| `skip_jsx_tag`         | The attributes of an opening tag.                                                                         |
+| `skip_jsx_children`    | The text, expressions and elements up to the closing tag.                                                 |
+| `skip_type_arguments`  | Passes `<...>` behind the name of a tag.                                                                  |
+| `read_comment`         | The comment rules that code and tags share.                                                               |
 | `regex_allowed`        | Decides whether a `/` starts a regular expression or is a division.                                       |
 | `skip_string`          | The end of a quoted string (or of its line).                                                              |
 | `skip_regex`           | The end of a regular expression literal, flags included.                                                  |
@@ -167,84 +179,25 @@ A heuristic, not a parser: after `)` it says "division" (right for `f(x) / 2`, w
 are bearable: a slash taken for a division only means a regular expression is scanned as code — a quote in it opens a
 "string" that **ends at the end of the line**.
 
-The scanner itself is one loop over the text:
+The walk itself is one loop in `scan_code`; `scan_js` starts it and sorts what it found:
 
 ```python
 def scan_js(text: str) -> JsScan:
+    """Read a JavaScript or TypeScript source once and find its comments and literals.
 
-    # 1. State: where we are, and the last significant token (comments and blanks do not count)
-    length = len(text)
-    position = 0
-    comments: list[Span] = []
-    glued: list[Span] = []
-    literals: list[Span] = []
-    last = before_last = word = ""
-    in_word = False
+    Args:
+        text: The source.
 
-    while position < length:
-        character = text[position]
+    Returns:
+        The comments, the comments that need a space left behind and the string and template literals.
+    """
 
-        # 2. Blanks
-        if character in " \t\r\n":
-            position += 1
-            in_word = False
+    # 1. One walk fills the three lists; a failed JSX attempt is remembered, not repeated
+    found = JsFound()
+    scan_code(text, 0, found)
 
-        # 3. A string
-        elif character in "'\"":
-            end = skip_string(text, position)
-            literals.append((position, end))
-            position, before_last, last, word, in_word = end, last, '"', "", False
-
-        # 4. A template literal
-        elif character == "`":
-            end = skip_template(text, position)
-            literals.append((position, end))
-            position, before_last, last, word, in_word = end, last, "`", "", False
-
-        # 5. Anything but a slash: follow the word it belongs to
-        elif character != "/":
-            word = (word + character if in_word else character) if is_word_char(character) else ""
-            in_word = is_word_char(character)
-            before_last, last, position = last, character, position + 1
-
-        # 6. `//`: a comment to the end of the line, unless it follows a colon (`http://` in JSX text)
-        elif text.startswith("//", position):
-            if position > 0 and text[position - 1] == ":":
-                position, before_last, last, word, in_word = position + 2, last, "/", "", False
-                continue
-            newline = text.find("\n", position)
-            end = length if newline == -1 else newline
-            start = position
-            while start > 0 and text[start - 1] in " \t":
-                start -= 1
-            comments.append((start, end))
-            position, in_word = end, False
-
-        # 7. `/* ... */`
-        elif text.startswith("/*", position):
-            close = text.find("*/", position + 2)
-            end = length if close == -1 else close + 2
-            start = position
-            after = text[end] if end < length else "\n"
-            before = text[start - 1] if start > 0 else "\n"
-            if after in " \t\r\n":
-                while start > 0 and text[start - 1] in " \t":
-                    start -= 1
-                comments.append((start, end))
-            elif before not in JS_SEPARATORS and after not in JS_SEPARATORS:
-                comments.append((start, end))
-                glued.append((start, end))
-            else:
-                comments.append((start, end))
-            position, in_word = end, False
-
-        # 8. A regular expression, or a division
-        elif regex_allowed(last, word, before_last, closing_tag=JS_CLOSING_TAG.match(text, position) is not None):
-            position, before_last, last, word, in_word = skip_regex(text, position), last, "x", "", False
-        else:
-            position, before_last, last, word, in_word = position + 1, last, "/", "", False
-
-    return JsScan(tuple(comments), tuple(glued), tuple(literals))
+    # 2. An element is collected after what is inside it was found, so put the spans in order
+    return JsScan(tuple(sorted(found.comments)), tuple(sorted(found.glued)), tuple(sorted(found.literals)))
 ```
 
 Two details are worth the look. **The blanks in front:** a comment is cut together with the blanks before it
@@ -347,7 +300,7 @@ the braces until the one that closes the `${`.
 * [`strip_js_exports`](#strip_js_exports)
 * [Errors of this package](#errors-of-this-package)
 
-[⬅️ Back to main README](../README.md#-logic--the-steps-that-read-javascript-and-typescript)
+[⬅️ Back to main README](../../README.md#-logic--the-steps-that-read-javascript-and-typescript)
 
 ---
 
@@ -366,7 +319,7 @@ the braces until the one that closes the `${`.
 **Returns:** `list[Span]` — a half-open `(start, end)` for each comment, in the order of the file; `[]` for a text with
 no comment.
 
-**Raises:** `ValidationError` — `text` is not a `str`. A source it cannot read does not exist for the scanner.
+**Raises:** `ValidationError` (`SimplibsExtractorError`) — `text` is not a `str`. A source it cannot read does not exist for the scanner.
 
 **Example usage:**
 
@@ -395,7 +348,7 @@ the comments or cut them its own way.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def js_comment_spans(text: str) -> list[Span]:
 
     # 1. The comments the scanner found
@@ -426,7 +379,7 @@ JavaScript, TypeScript, JSX and TSX alike.
 
 **Returns:** `str` — the text without comments. A line that held only a comment disappears.
 
-**Raises:** `ValidationError` — `text` is not a `str`.
+**Raises:** `ValidationError` (`SimplibsExtractorError`) — `text` is not a `str`.
 
 **Example usage:**
 
@@ -465,7 +418,7 @@ comment stays. The presets that use this step finish with a whitespace pass.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def strip_js_comments(text: str) -> str:
 
     # 1. One pass finds the comments and which of them sit between two tokens
@@ -526,7 +479,7 @@ the statements stood on disappear.
 
 **Returns:** `str` — the text without `import` statements. A dynamic `import("m")` stays.
 
-**Raises:** `ValidationError` — `text` is not a `str`.
+**Raises:** `ValidationError` (`SimplibsExtractorError`) — `text` is not a `str`.
 
 **Example usage:**
 
@@ -564,7 +517,7 @@ is what the presets do.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_js_imports(text: str) -> str:
 
     # 1. The statements that start in code
@@ -619,7 +572,7 @@ The step of `javascript/code-no-imports` for the files that never moved to `impo
 
 **Returns:** `str` — the text without them; the lines they stood on disappear.
 
-**Raises:** `ValidationError` — `text` is not a `str`.
+**Raises:** `ValidationError` (`SimplibsExtractorError`) — `text` is not a `str`.
 
 **Example usage:**
 
@@ -652,7 +605,7 @@ is not finished, and removing the first line would leave a broken one. Such a st
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def remove_js_requires(text: str) -> str:
 
     # 1. The statements that start in code
@@ -687,7 +640,7 @@ A step of `javascript/code-no-imports`: `export` says who may use a declaration,
 **Returns:** `str` — the text without `export { … }`, `export * from "m"` and `export default Name;`, and without the
 `export` / `export default` keyword in front of a **named** declaration. An anonymous `export default …` stays.
 
-**Raises:** `ValidationError` — `text` is not a `str`.
+**Raises:** `ValidationError` (`SimplibsExtractorError`) — `text` is not a `str`.
 
 **Example usage:**
 
@@ -743,7 +696,7 @@ name: a line that the next one continues is not taken.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def strip_js_exports(text: str) -> str:
 
     # 1. One scan serves all three patterns: they never match the same line
@@ -781,10 +734,23 @@ to the end of the match (`export ` or `export default `), so the indentation sta
 ## Errors of this package
 
 The steps raise **no cards**. A source cannot be "invalid" for a scanner — it answers for whatever text it is given; the
-worst case is a [known limit](#known-limits), one line spoiled.
+worst case is a [known limit](#known-limits).
 
 A wrong **type** of the argument (`text=5`) is a `ValidationError` from
-[`simplibs-validate`](https://pypi.org/project/simplibs-validate/), as everywhere in the family.
+[`simplibs-validate`](https://pypi.org/project/simplibs-validate/), as everywhere in the family. It carries the mark
+`SimplibsExtractorError`, shared by the extractor and its add-ons:
+
+```python
+from simplibs.extractor.exceptions import SimplibsExtractorError
+from simplibs.extractor_javascript import remove_js_imports
+
+try:
+    remove_js_imports(5)
+except SimplibsExtractorError as error:
+    print(error)
+```
+
+A missing or extra argument stays a plain `TypeError`.
 
 [▲ Back to top](#-table-of-contents)
 

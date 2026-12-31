@@ -1,24 +1,19 @@
 from typing import Final
 
 
+_TOOLS = ("next", "tailwind", "postcss", "vite", "vitest", "webpack", "rollup", "babel", "jest", "eslint", "prettier")
+_SUFFIXES = ("js", "ts", "mjs", "cjs", "mts", "cts")
+
 JS_CONFIG_NAMES: Final[tuple[str, ...]] = (
     "package.json",
     "package-lock.json",
     "yarn.lock",
     "pnpm-lock.yaml",
     "tsconfig.json",
-    "next.config.js",
-    "next.config.ts",
-    "tailwind.config.js",
-    "tailwind.config.ts",
-    "postcss.config.js",
-    "vite.config.ts",
-    "webpack.config.js",
-    "babel.config.js",
-    "jest.config.js",
-    "jest.config.ts",
     ".eslintrc.js",
     ".prettierrc",
+    *(f"{tool}.config.{suffix}" for tool in _TOOLS for suffix in _SUFFIXES),
+    *(f"{tool}.setup.{suffix}" for tool in ("jest", "vitest") for suffix in _SUFFIXES),
 )
 """File names of JavaScript and TypeScript project configuration."""
 

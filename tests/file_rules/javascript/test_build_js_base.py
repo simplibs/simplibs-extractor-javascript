@@ -104,3 +104,16 @@ def test_the_switches_must_be_bool(option, value) -> None:
 def test_the_switches_are_keyword_only() -> None:
     with pytest.raises(TypeError):
         build_js_base(True)  # type: ignore[misc]
+
+
+def test_dist_is_left_out_unless_asked_for() -> None:
+    from pathlib import Path
+    assert build_js_base()(Path("dist/a.js")) is False
+    assert build_js_base(include_dist=True)(Path("dist/a.js")) is True
+
+
+@pytest.mark.parametrize("name", ["a.d.mts", "a.d.cts", "a.min.js", "a.min.mjs", "a.min.cjs"])
+def test_declarations_and_minified_files_are_strictly_excluded(name) -> None:
+    from pathlib import Path
+    from simplibs.extractor_javascript.file_rules import JS_STRICT_EXCLUDE
+    assert JS_STRICT_EXCLUDE(Path(name)) is True

@@ -3,7 +3,7 @@ from typing import Final
 
 JS_REGEX_KEYWORDS: Final[frozenset[str]] = frozenset({
     "return", "typeof", "case", "do", "else", "in", "of", "void",
-    "delete", "throw", "new", "yield", "await", "instanceof",
+    "delete", "throw", "new", "yield", "await", "instanceof", "default",
 })
 """JavaScript words after which a `/` starts a regular expression and not a division."""
 

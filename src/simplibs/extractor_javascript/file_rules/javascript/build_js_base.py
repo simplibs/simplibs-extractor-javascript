@@ -1,18 +1,20 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.rules import Rule
 from simplibs.validate import validate_call
 # Outers
-from ..atomic import DOT_NAME, INDEX_NAME, UNDERSCORE_NAME
+from ..atomic import DIST_DIRS, DOT_NAME, INDEX_NAME, UNDERSCORE_NAME
 # Inners
 from .JS_FILES import JS_FILES
 
 
-@validate_call
-def build_js_base(*, include_index: bool = True, include_underscore: bool = True) -> Rule:
+@validate_call(exception=SimplibsExtractorError)
+def build_js_base(*, include_index: bool = True, include_underscore: bool = True, include_dist: bool = False) -> Rule:
     """Build the rule that picks the JavaScript and TypeScript files worth reading.
 
     Args:
         include_index: Take `index.*` files. Switch off to leave out the files that only re-export.
         include_underscore: Take files whose name starts with `_` (`_app.tsx`). Switch off for private helpers only.
+        include_dist: Take files inside a `dist` folder. Off by default: they are bundles.
 
     Returns:
         A rule on the path relative to the source folder.
@@ -21,11 +23,14 @@ def build_js_base(*, include_index: bool = True, include_underscore: bool = True
     # 1. The core: JavaScript and TypeScript files that are not hidden
     rule = JS_FILES & ~DOT_NAME
 
-    # 2. The two kinds the old code always dropped, unless asked to leave them out
+    # 2. Private helpers and index files stay, unless asked to leave them out
     if not include_underscore:
         rule = rule & ~UNDERSCORE_NAME
     if not include_index:
         rule = rule & ~INDEX_NAME
+
+    if not include_dist:
+        rule = rule & ~DIST_DIRS
 
     return rule
 

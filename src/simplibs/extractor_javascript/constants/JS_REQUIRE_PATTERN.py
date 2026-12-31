@@ -5,7 +5,7 @@ from typing import Final
 JS_REQUIRE_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"""^[ \t]*(?:const|let|var)\s+(?:[\w$]+|\{(?:[^{}=;]|\{(?:[^{}=;]|\{[^{}]*\})*\})*\}|\[[^\[\]=;]*\])\s*=\s*"""
     r"""require\(\s*(["'])[^"'\n]+\1\s*\)(?:\.[A-Za-z_$][\w$]*)?"""
-    r"""(?:\s*;[ \t]*$|[ \t]*$(?!\s*[,.(\[`+\-*/%<>=&|?:]))""",
+    r"""(?:\s*;[ \t\r]*$|[ \t\r]*$(?!\s*[,.(\[`+\-*/%<>=&|?:]))""",
     re.MULTILINE,
 )
 """A CommonJS `const x = require("m")` on its own line(s), with an optional `.member`; not one that goes on."""

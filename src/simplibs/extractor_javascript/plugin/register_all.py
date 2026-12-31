@@ -1,10 +1,11 @@
 from simplibs.extractor import register_profile
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.validate import validate_call
 # Outers
 from ..profiles import JS_PROFILES
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_all(*, replace_existing: bool = True) -> list[str]:
     """Register every profile of this library in the registry of the extractor.
 
@@ -18,7 +19,7 @@ def register_all(*, replace_existing: bool = True) -> list[str]:
         The keys of the registered profiles (`"javascript/code-clean"`...).
 
     Raises:
-        StateError: A key is taken and `replace_existing` is `False`.
+        AlreadyExistsError: A key is taken and `replace_existing` is `False`.
     """
 
     # 1. Register each profile

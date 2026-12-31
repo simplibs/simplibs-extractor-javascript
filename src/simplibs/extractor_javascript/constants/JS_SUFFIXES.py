@@ -1,7 +1,7 @@
 from typing import Final
 
 
-JS_SUFFIXES: Final[tuple[str, ...]] = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
+JS_SUFFIXES: Final[tuple[str, ...]] = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts")
 """The suffixes of JavaScript and TypeScript source files."""
 
 
@@ -14,6 +14,6 @@ profiles choose the steps by them (the extractor gives a step the text only,
 never the path).
 
 ## `.mjs` and `.cjs`
-ES modules and CommonJS files with an explicit module type. The old code did
-not know them.
+ES modules and CommonJS files with an explicit module type; `.mts` and `.cts`
+are their TypeScript counterparts.
 """

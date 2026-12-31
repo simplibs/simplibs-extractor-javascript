@@ -59,7 +59,6 @@ def test_replace_existing_false_works_on_a_free_registry() -> None:
 
 
 def test_replace_existing_false_refuses_a_taken_key() -> None:
-    """The docstring of `register_all` names `StateError`; the extractor raises its more specific card."""
     register_all()
     with pytest.raises(AlreadyExistsError):
         register_all(replace_existing=False)

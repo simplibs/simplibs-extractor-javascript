@@ -31,6 +31,7 @@ DOMAINS = {
     },
     "file_rules": {
         "DEPENDENCY_DIRS",
+        "DIST_DIRS",
         "DOT_NAME",
         "INDEX_NAME",
         "OUTPUT_DIRS",

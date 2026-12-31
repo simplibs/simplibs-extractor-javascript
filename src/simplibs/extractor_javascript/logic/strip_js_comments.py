@@ -1,9 +1,10 @@
+from simplibs.extractor.exceptions import SimplibsExtractorError
 from simplibs.validate import validate_call
 # Inners
 from ._helpers import remove_with_gaps, scan_js
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def strip_js_comments(text: str) -> str:
     """Remove all comments from a JavaScript or TypeScript source, JSDoc included.
 

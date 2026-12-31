@@ -40,12 +40,12 @@ TypeScript, plus JSX is a project of its own. `simplibs-extractor-javascript` ta
 * **A scanner that knows what a comment is.** One pass over the source follows strings, template literals (with the code
   inside `${ … }`), regular expressions and comments. A `//` in `"http://x"`, a `/*` in `/[/*]/` and a quote in
   `` `a ${ s.replace(/'/g, "") } b` `` are never mistaken for the real thing.
-* **It cannot fail.** There is no syntax the scanner refuses, so none of the steps raises on a strange file. The worst a
-  surprising source can do is spoil **the line it is on** — an unclosed string ends at its line. A file that is a little
+* **It cannot fail.** There is no syntax the scanner refuses, so none of the steps raises on a strange file. An unclosed string ends
+  at its line. A file that is a little
   wrong must not stop a run over a thousand files.
 * **Honest about its limits.** It is a scanner, not a parser. The places where a source can fool it are listed, with what
   the user then sees, in the [known limits](https://github.com/simplibs/simplibs-extractor-javascript/blob/main/docs/logic/README_EXTRACTOR_JAVASCRIPT_LOGIC.md#known-limits).
-* **One scanner for everything.** `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`: the same steps. Nothing has to know types
+* **One scanner for everything.** `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`: the same steps. Nothing has to know types
   or tags to find a comment or an import line — so there is no separate "React" system.
 * **Statements by line patterns, but only in code.** An `import`, a `require` or an `export` is found by a pattern at the
   start of a line, and only a match that **starts in code** counts: a line that merely looks like an import inside a
@@ -64,8 +64,8 @@ TypeScript, plus JSX is a project of its own. `simplibs-extractor-javascript` ta
   every layer imports only from those before it.
 
 ```python
-strip_js_comments("<p>Don't</p> // c\nconst a = 1; // d\n")   # -> "<p>Don't</p> // c\nconst a = 1;\n"
-# the apostrophe spoils ONE line (its comment stays); the next line is read correctly
+strip_js_comments("<p>src/*.js</p> // c\nconst a = 1; // d\n")   # -> "<p>src/*.js</p>\nconst a = 1;\n"
+# text between JSX tags is just text
 ```
 
 ---
@@ -215,7 +215,7 @@ option and none raises on a source.
 | `remove_js_requires` | Removes the CommonJS `const x = require("m")` declarations (`text`).                                                      |
 | `strip_js_exports`   | Removes `export { … }`, `export * from "m"` and `export default Name;`, and the `export` keyword in front of a named declaration (`text`). |
 
-➡️ [README_EXTRACTOR_JAVASCRIPT_LOGIC](https://github.com/simplibs/simplibs-extractor-javascript/blob/main/docs/README_EXTRACTOR_JAVASCRIPT_LOGIC.md)
+➡️ [README_EXTRACTOR_JAVASCRIPT_LOGIC](https://github.com/simplibs/simplibs-extractor-javascript/blob/main/docs/logic/README_EXTRACTOR_JAVASCRIPT_LOGIC.md)
 
 ---
 
@@ -245,7 +245,7 @@ Chains of actions, built once, that the profiles use.
 | `JS_CLEAN`      | `StripJsComments() >> CLEANUP_WHITESPACE` — imports and exports stay.                                  |
 | `JS_NO_IMPORTS` | `StripJsComments() >> RemoveJsImports() >> RemoveJsRequires() >> StripJsExports() >> COMPACT` — the logic only. |
 
-`CLEANUP_WHITESPACE` squeezes blank runs to one line, `COMPACT` removes every blank line (also inside a template literal).
+`CLEANUP_WHITESPACE` squeezes blank runs to one line, `COMPACT` removes every blank line (both also tidy the inside of multi-line template literals: the output is for reading, not for running).
 
 ➡️ [README_EXTRACTOR_JAVASCRIPT_PRESETS](https://github.com/simplibs/simplibs-extractor-javascript/blob/main/docs/README_EXTRACTOR_JAVASCRIPT_PRESETS.md)
 
@@ -275,22 +275,22 @@ Rules on the path **inside** the source folder: `Rule` objects of
 
 | Rule / function     | Description / Parameters                                                                                           |
 |---------------------|--------------------------------------------------------------------------------------------------------------------|
-| `JS_FILES`          | Files with a JavaScript or TypeScript suffix: `.js .jsx .ts .tsx .mjs .cjs`.                                       |
+| `JS_FILES`          | Files with a JavaScript or TypeScript suffix: `.js .jsx .ts .tsx .mjs .cjs .mts .cts`.                                       |
 | `JS_BASE`           | The default choice: those files, with `index.*` and `_*` files, without dot files.                                 |
-| `build_js_base`     | Builds that rule with switches (keyword-only: `include_index=True`, `include_underscore=True`).                    |
+| `build_js_base`     | Builds that rule with switches (keyword-only: `include_index=True`, `include_underscore=True`, `include_dist=False`).                    |
 | `JS_TESTS`          | A test by its whole name (`a.test.js`, `a.spec.ts`, `test-utils.js`) or by its folder (`__tests__/`, `e2e/`, ...). |
 | `JS_CONFIG`         | Tooling configuration: `package.json`, `tsconfig.json`, `vite.config.ts`, ...                                      |
 | `JS_ASSET_DIRS`     | Inside `public/`, `static/` or `assets/`.                                                                          |
-| `JS_STRICT_EXCLUDE` | Tests, configuration, type declarations (`.d.ts`), assets, installed packages, build output and version control.   |
+| `JS_STRICT_EXCLUDE` | Tests, configuration, type declarations (`.d.ts`, `.d.mts`, `.d.cts`), minified files, assets, installed packages, build output and version control.   |
 
-The atomic pieces they are made of: `DOT_NAME`, `INDEX_NAME`, `UNDERSCORE_NAME`, `DEPENDENCY_DIRS`, `OUTPUT_DIRS`,
+The atomic pieces they are made of: `DOT_NAME`, `INDEX_NAME`, `UNDERSCORE_NAME`, `DEPENDENCY_DIRS`, `DIST_DIRS`, `OUTPUT_DIRS`,
 `VCS_DIRS`.
 
 ➡️ [README_EXTRACTOR_JAVASCRIPT_FILE_RULES](https://github.com/simplibs/simplibs-extractor-javascript/blob/main/docs/README_EXTRACTOR_JAVASCRIPT_FILE_RULES.md)
 
 ---
 
-## 🔖 `constants/`
+## 🔖 `constants/` — Names and patterns in one place
 
 | Group           | Names                                                                                                                  |
 |-----------------|------------------------------------------------------------------------------------------------------------------------|
@@ -325,8 +325,23 @@ refuses, so a file that is a little wrong is read as well as it can be (see the 
 | Situation                                                                   | How it is reported                                                       |
 |-----------------------------------------------------------------------------|--------------------------------------------------------------------------|
 | A step called on **any text**                                               | a text back — never an error                                             |
-| A wrong **type** of an argument (`text=5`)                                  | a `ValidationError` from `simplibs-validate`                             |
+| A wrong **type** of an argument (`text=5`)                                  | a `ValidationError` with the mark `SimplibsExtractorError`                |
 | A profile key that is taken, with `register_all(replace_existing=False)`    | the card of the extractor's registry (`EXTRACTOR_PROFILE_EXISTS`)        |
+
+Both carry the mark of the extractor family, `SimplibsExtractorError`, so one `except` catches what is raised in the name of the
+extractor and of this add-on. The mark is imported from the extractor; this library does not re-export it.
+
+```python
+from simplibs.extractor.exceptions import SimplibsExtractorError
+from simplibs.extractor_javascript import strip_js_comments
+
+try:
+    strip_js_comments(5)
+except SimplibsExtractorError as error:
+    print(error)                                         # the card of the refused parameter
+```
+
+A missing or extra argument stays a plain `TypeError`.
 
 ---
 

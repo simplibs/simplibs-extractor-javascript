@@ -4,7 +4,7 @@ from typing import Final
 
 JS_EXPORT_DEFAULT_NAME_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"^[ \t]*export\s+default\s+[A-Za-z_$][\w$]*"
-    r"(?:\s*;[ \t]*$|[ \t]*$(?!\s*" + r"[,.(\[`+\-*/%<>=&|?:]" + r"))",
+    r"(?:\s*;[ \t\r]*$|[ \t\r]*$(?!\s*" + r"[,.(\[`+\-*/%<>=&|?:]" + r"))",
     re.MULTILINE,
 )
 """`export default Name;`: the default export of something declared elsewhere."""

@@ -4,7 +4,7 @@ from typing import Final
 
 JS_IMPORT_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"""^[ \t]*import(?:\s+(?!\()|(?=[{*"']))(?:(?:[^'";{]|\{[^}]*\})*?\bfrom\s*)?"""
-    r"""(["'])[^"'\n]+\1[ \t]*(?:\s*;)?[ \t]*$""",
+    r"""(["'])[^"'\n]+\1[ \t]*(?:\s*;)?[ \t\r]*$""",
     re.MULTILINE,
 )
 """A whole ES `import` statement on its own line(s): `import x from "m"`, `import {a} from "m"`, `import "m"`, `import type ...`."""

@@ -80,6 +80,7 @@ StripJsComments = create_action(
     strip_js_comments,
     main_param="text",
     class_name="StripJsComments",
+    exception=SimplibsExtractorError,
 )
 ```
 
@@ -113,6 +114,7 @@ RemoveJsImports = create_action(
     remove_js_imports,
     main_param="text",
     class_name="RemoveJsImports",
+    exception=SimplibsExtractorError,
 )
 ```
 
@@ -145,6 +147,7 @@ RemoveJsRequires = create_action(
     remove_js_requires,
     main_param="text",
     class_name="RemoveJsRequires",
+    exception=SimplibsExtractorError,
 )
 ```
 
@@ -177,6 +180,7 @@ StripJsExports = create_action(
     strip_js_exports,
     main_param="text",
     class_name="StripJsExports",
+    exception=SimplibsExtractorError,
 )
 ```
 
@@ -190,7 +194,20 @@ StripJsExports = create_action(
 
 This package raises **no cards of its own**, and the steps underneath raise none either — a scanner has no source it
 refuses. A wrong type of the input (`5` instead of a text) is a `ValidationError` from
-[`simplibs-validate`](https://pypi.org/project/simplibs-validate/), raised by the action that receives it.
+[`simplibs-validate`](https://pypi.org/project/simplibs-validate/), raised by the action that receives it. It carries the
+mark `SimplibsExtractorError` of the extractor family, so it can be caught with it:
+
+```python
+from simplibs.extractor.exceptions import SimplibsExtractorError
+from simplibs.extractor_javascript.actions import StripJsComments
+
+try:
+    StripJsComments()(5)
+except SimplibsExtractorError as error:
+    print(error)
+```
+
+A missing or unknown argument (`StripJsComments(on_error="keep")`) stays a plain `TypeError`.
 
 [▲ Back to top](#-table-of-contents)
 

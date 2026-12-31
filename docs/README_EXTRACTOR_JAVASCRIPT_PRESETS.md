@@ -27,6 +27,9 @@ imported through `simplibs.extractor_javascript.presets`. They stand to the righ
 | `JS_CLEAN`      | `StripJsComments() >> CLEANUP_WHITESPACE`                                                                 | `javascript/code-clean`, `javascript/src-clean` |
 | `JS_NO_IMPORTS` | `StripJsComments() >> RemoveJsImports() >> RemoveJsRequires() >> StripJsExports() >> COMPACT`             | `javascript/code-no-imports`                 |
 
+The whitespace pass does not know about string literals: trailing blanks and blank lines **inside a multi-line template
+literal** change too. The output is meant for reading, not for running.
+
 `CLEANUP_WHITESPACE` and `COMPACT` are presets of [`simplibs-text`](https://pypi.org/project/simplibs-text/).
 
 ## The same source, two presets
@@ -203,7 +206,8 @@ JS_NO_IMPORTS: Final = (
 ## Errors of this package
 
 This package raises **no cards of its own** and takes no options: a preset accepts any text, and the steps underneath
-never refuse a source. An argument that is not a `str` is a `ValidationError` from the action that receives it.
+never refuse a source. An argument that is not a `str` is a `ValidationError` from the action that receives it, with the mark
+`SimplibsExtractorError`.
 
 [▲ Back to top](#-table-of-contents)
 

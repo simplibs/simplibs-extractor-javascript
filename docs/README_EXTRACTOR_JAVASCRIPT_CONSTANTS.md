@@ -39,6 +39,7 @@ A few rules of the lists:
 * [`JS_DEPENDENCY_DIR_NAMES`](#js_dependency_dir_names)
 * [`JS_OUTPUT_DIR_NAMES`](#js_output_dir_names)
 * [`JS_ASSET_DIR_NAMES`](#js_asset_dir_names)
+* [`JS_DIST_DIR_NAMES`](#js_dist_dir_names)
 
 **Patterns**
 
@@ -53,8 +54,9 @@ A few rules of the lists:
 * [`JS_CLOSING_TAG`](#js_closing_tag)
 * [`JS_REGEX_KEYWORDS`](#js_regex_keywords)
 * [`JS_SEPARATORS`](#js_separators)
+* [`JS_JSX_NAME_PATTERN`](#js_jsx_name_pattern)
 
-[⬅️ Back to main README](../README.md#-constants)
+[⬅️ Back to main README](../README.md#-constants--names-and-patterns-in-one-place)
 
 ---
 
@@ -64,7 +66,7 @@ A few rules of the lists:
 
 **The suffixes of JavaScript and TypeScript source files.**
 
-**Value:** `(".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")`
+**Value:** `(".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts")`
 
 **Used by:** [`JS_FILES`](README_EXTRACTOR_JAVASCRIPT_FILE_RULES.md#js_files) (the rule that chooses files) and every
 profile that has steps (`by_suffix(..., JS_SUFFIXES)` — the extractor gives a step the text only, never the path, so the
@@ -75,18 +77,18 @@ steps are chosen by the file type).
 ```python
 from simplibs.extractor_javascript.constants import JS_SUFFIXES
 
-JS_SUFFIXES                                              # -> ('.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs')
+JS_SUFFIXES                                              # -> ('.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.mts', '.cts')
 ".tsx" in JS_SUFFIXES                                    # -> True
 ".json" in JS_SUFFIXES                                   # -> False
 ```
 
-**`.mjs` and `.cjs`.** ES modules and CommonJS files with an explicit module type. The old code did not know them.
+**`.mjs`, `.cjs`, `.mts`, `.cts`.** ES modules and CommonJS files with an explicit module type, in JavaScript and TypeScript.
 
 <details>
 <summary>🔍 Under the hood</summary>
 
 ```python
-JS_SUFFIXES: Final[tuple[str, ...]] = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
+JS_SUFFIXES: Final[tuple[str, ...]] = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts")
 ```
 
 A tuple: the rule is `HasSuffix(*JS_SUFFIXES)`, so adding a suffix is a change of one line here and nowhere else.
@@ -101,7 +103,7 @@ A tuple: the rule is `HasSuffix(*JS_SUFFIXES)`, so adding a suffix is a change o
 
 **File names of JavaScript and TypeScript project configuration.**
 
-**Value:** `("package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "tsconfig.json", "next.config.js", "next.config.ts", "tailwind.config.js", "tailwind.config.ts", "postcss.config.js", "vite.config.ts", "webpack.config.js", "babel.config.js", "jest.config.js", "jest.config.ts", ".eslintrc.js", ".prettierrc")`
+**Value:** the package, lock and `tsconfig` files, `.eslintrc.js`, `.prettierrc`, and `*.config.*` files of the usual tools (`next`, `tailwind`, `postcss`, `vite`, `vitest`, `webpack`, `rollup`, `babel`, `jest`, `eslint`, `prettier`) with `js ts mjs cjs mts cts`; `jest.setup.*` and `vitest.setup.*`.
 
 **Used by:** [`JS_CONFIG`](README_EXTRACTOR_JAVASCRIPT_FILE_RULES.md#js_config).
 
@@ -112,14 +114,14 @@ from simplibs.extractor_javascript.constants import JS_CONFIG_NAMES
 
 "tsconfig.json" in JS_CONFIG_NAMES                       # -> True
 "vite.config.ts" in JS_CONFIG_NAMES                      # -> True
-"vite.config.js" in JS_CONFIG_NAMES                      # -> False     only the names on the list
+"vite.config.js" in JS_CONFIG_NAMES                      # -> True
 ```
 
 **Tooling, not components.** These files describe how the project is built, linted and tested, not what it does. Most
 are not source files and never get as far as the base rule; the list matters for the ones that **are**
 (`vite.config.ts`, `jest.config.js`).
 
-**The list is finite.** A configuration file that is not named here (`eslint.config.js`, `next.config.mjs`) is not
+**The list is finite.** A configuration file that is not named here (`app.config.ts`, say — it may well be application code) is not
 recognised as one: it is a source file to this library. A profile of your own can add names with
 `NameIs(IsIn(...))`.
 
@@ -130,24 +132,19 @@ are named here so the strict exclusion is complete for a profile with an own, wi
 <summary>🔍 Under the hood</summary>
 
 ```python
+_TOOLS = ("next", "tailwind", "postcss", "vite", "vitest", "webpack", "rollup", "babel", "jest", "eslint", "prettier")
+_SUFFIXES = ("js", "ts", "mjs", "cjs", "mts", "cts")
+
 JS_CONFIG_NAMES: Final[tuple[str, ...]] = (
     "package.json",
     "package-lock.json",
     "yarn.lock",
     "pnpm-lock.yaml",
     "tsconfig.json",
-    "next.config.js",
-    "next.config.ts",
-    "tailwind.config.js",
-    "tailwind.config.ts",
-    "postcss.config.js",
-    "vite.config.ts",
-    "webpack.config.js",
-    "babel.config.js",
-    "jest.config.js",
-    "jest.config.ts",
     ".eslintrc.js",
     ".prettierrc",
+    *(f"{tool}.config.{suffix}" for tool in _TOOLS for suffix in _SUFFIXES),
+    *(f"{tool}.setup.{suffix}" for tool in ("jest", "vitest") for suffix in _SUFFIXES),
 )
 ```
 
@@ -211,8 +208,8 @@ from simplibs.extractor_javascript.constants import JS_DEPENDENCY_DIR_NAMES
 JS_DEPENDENCY_DIR_NAMES                                  # -> ('node_modules',)
 ```
 
-**Why its own constant.** The old code listed `node_modules` among the version-control folders. It is not version
-control, and version control now comes from `simplibs-path`.
+**Why its own constant.** `node_modules` is not version control; the version-control folders come from
+`simplibs-path`.
 
 <details>
 <summary>🔍 Under the hood</summary>
@@ -296,6 +293,37 @@ JS_ASSET_DIR_NAMES: Final[tuple[str, ...]] = ("public", "static", "assets")
 
 ---
 
+### `JS_DIST_DIR_NAMES`
+
+**Names of folders that hold only bundled output.**
+
+**Value:** `("dist",)`
+
+**Used by:** [`DIST_DIRS`](README_EXTRACTOR_JAVASCRIPT_FILE_RULES.md#dist_dirs), which every profile leaves out.
+
+**Example usage:**
+
+```python
+from simplibs.extractor_javascript.constants import JS_DIST_DIR_NAMES
+
+JS_DIST_DIR_NAMES                                        # -> ('dist',)
+```
+
+`build` and `out` may hold sources, so they are not on this list.
+
+<details>
+<summary>🔍 Under the hood</summary>
+
+```python
+JS_DIST_DIR_NAMES: Final[tuple[str, ...]] = ("dist",)
+```
+
+</details>
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
 ## Patterns
 
 All five patterns are compiled with `re.MULTILINE`, start at the **beginning of a line** and end at the **end of a
@@ -341,7 +369,7 @@ other code or a comment; comments are removed first in the profiles.
 ```python
 JS_IMPORT_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"""^[ \t]*import(?:\s+(?!\()|(?=[{*"']))(?:(?:[^'";{]|\{[^}]*\})*?\bfrom\s*)?"""
-    r"""(["'])[^"'\n]+\1[ \t]*(?:\s*;)?[ \t]*$""",
+    r"""(["'])[^"'\n]+\1[ \t]*(?:\s*;)?[ \t\r]*$""",
     re.MULTILINE,
 )
 ```
@@ -394,7 +422,7 @@ innermost braces); the argument must be a plain string.
 JS_REQUIRE_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"""^[ \t]*(?:const|let|var)\s+(?:[\w$]+|\{(?:[^{}=;]|\{(?:[^{}=;]|\{[^{}]*\})*\})*\}|\[[^\[\]=;]*\])\s*=\s*"""
     r"""require\(\s*(["'])[^"'\n]+\1\s*\)(?:\.[A-Za-z_$][\w$]*)?"""
-    r"""(?:\s*;[ \t]*$|[ \t]*$(?!\s*[,.(\[`+\-*/%<>=&|?:]))""",
+    r"""(?:\s*;[ \t\r]*$|[ \t\r]*$(?!\s*[,.(\[`+\-*/%<>=&|?:]))""",
     re.MULTILINE,
 )
 ```
@@ -440,7 +468,7 @@ found('export const a = 1;')                             # -> None      a declar
 ```python
 JS_EXPORT_LIST_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"""^[ \t]*export\s*(?:type\s+)?(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*"""
-    r"""(?:from\s*(["'])[^"'\n]+\1)?[ \t]*(?:\s*;)?[ \t]*$""",
+    r"""(?:from\s*(["'])[^"'\n]+\1)?[ \t]*(?:\s*;)?[ \t\r]*$""",
     re.MULTILINE,
 )
 ```
@@ -482,7 +510,7 @@ name: a line that the next one continues is not taken.
 ```python
 JS_EXPORT_DEFAULT_NAME_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"^[ \t]*export\s+default\s+[A-Za-z_$][\w$]*"
-    r"(?:\s*;[ \t]*$|[ \t]*$(?!\s*" + r"[,.(\[`+\-*/%<>=&|?:]" + r"))",
+    r"(?:\s*;[ \t\r]*$|[ \t\r]*$(?!\s*" + r"[,.(\[`+\-*/%<>=&|?:]" + r"))",
     re.MULTILINE,
 )
 ```
@@ -616,7 +644,7 @@ division.
 ```python
 JS_REGEX_KEYWORDS: Final[frozenset[str]] = frozenset({
     "return", "typeof", "case", "do", "else", "in", "of", "void",
-    "delete", "throw", "new", "yield", "await", "instanceof",
+    "delete", "throw", "new", "yield", "await", "instanceof", "default",
 })
 ```
 
@@ -662,4 +690,35 @@ JS_SEPARATORS: Final[str] = " \t\r\n{}()[],;"
 
 ---
 
-[⬅️ Back to main README](../README.md#-constants)
+### `JS_JSX_NAME_PATTERN`
+
+**The name of a JSX tag or attribute.**
+
+**Used by:** the scanner, when it reads a tag.
+
+**Example usage:**
+
+```python
+from simplibs.extractor_javascript.constants import JS_JSX_NAME_PATTERN
+
+JS_JSX_NAME_PATTERN.match("Foo.Bar x").group()           # -> 'Foo.Bar'
+JS_JSX_NAME_PATTERN.match("data-id=1").group()           # -> 'data-id'
+JS_JSX_NAME_PATTERN.match("1a")                          # -> None
+```
+
+Letters of any language, `_` and `$` may start a name; `.`, `:` and `-` may follow.
+
+<details>
+<summary>🔍 Under the hood</summary>
+
+```python
+JS_JSX_NAME_PATTERN: Final[re.Pattern[str]] = re.compile(r"(?:[^\W\d]|\$)[\w$.:\-]*")
+```
+
+</details>
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+[⬅️ Back to main README](../README.md#-constants--names-and-patterns-in-one-place)

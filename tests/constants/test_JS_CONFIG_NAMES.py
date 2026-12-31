@@ -1,26 +1,22 @@
+import pytest
 from simplibs.extractor_javascript.constants import JS_CONFIG_NAMES
 
 
-def test_value() -> None:
-    assert JS_CONFIG_NAMES == (
-        "package.json",
-        "package-lock.json",
-        "yarn.lock",
-        "pnpm-lock.yaml",
-        "tsconfig.json",
-        "next.config.js",
-        "next.config.ts",
-        "tailwind.config.js",
-        "tailwind.config.ts",
-        "postcss.config.js",
-        "vite.config.ts",
-        "webpack.config.js",
-        "babel.config.js",
-        "jest.config.js",
-        "jest.config.ts",
-        ".eslintrc.js",
-        ".prettierrc",
-    )
+@pytest.mark.parametrize("name", [
+    "package.json", "tsconfig.json", "yarn.lock", ".eslintrc.js", ".prettierrc",
+    "eslint.config.js", "vite.config.js", "vite.config.mjs", "next.config.mjs",
+    "vitest.config.ts", "jest.setup.js", "vitest.setup.ts",
+])
+def test_the_usual_configuration_files_are_listed(name) -> None:
+    assert name in JS_CONFIG_NAMES
+
+
+def test_an_application_config_is_not_listed() -> None:
+    assert "app.config.ts" not in JS_CONFIG_NAMES
+
+
+def test_no_name_is_listed_twice() -> None:
+    assert len(JS_CONFIG_NAMES) == len(set(JS_CONFIG_NAMES))
 
 
 def test_is_a_tuple_of_strings() -> None:

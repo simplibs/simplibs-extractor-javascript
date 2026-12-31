@@ -16,10 +16,8 @@ Part of the strict JavaScript exclusion. The names are `IGNORE_VCS` of
 `simplibs-path`: version control is the same for every language, so the
 library borrows the list instead of keeping its own.
 
-## What Changed From the Old Code
-The old list `VCS_DIR_NAMES` held also `node_modules` and `tmp`. Neither is
-version control: `node_modules` has its own rule (`DEPENDENCY_DIRS`), and
-`tmp` is dropped.
+## What Is Not Here
+`node_modules` is not version control: it has its own rule (`DEPENDENCY_DIRS`).
 
 ## Whole Names Only
 `IsIn` compares a folder name as a whole, so `.github` is not `.git`.
